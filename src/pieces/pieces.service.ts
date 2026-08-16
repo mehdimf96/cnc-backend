@@ -1,0 +1,233 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  AuditAction,
+  PieceStatus,
+  Prisma,
+  SheetPiece,
+} from '../../generated/prisma/client';
+import {
+  paginate,
+  paginatedResponse,
+  serializePiece,
+  serializeWithdrawal,
+} from '../common/utils';
+import { CuttingGeometryService } from '../cutting/cutting-geometry.service';
+import { HistoryService } from '../history/history.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { SearchPiecesQueryDto } from './dto/search-pieces.dto';
+import { WithdrawPieceDto } from './dto/withdraw-piece.dto';
+
+@Injectable()
+export class PiecesService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cuttingGeometry: CuttingGeometryService,
+    private readonly historyService: HistoryService,
+  ) {}
+
+  async findOne(id: number) {
+    const piece = await this.prisma.sheetPiece.findUnique({
+      where: { id },
+      include: { sheet: true },
+    });
+    if (!piece) {
+      throw new NotFoundException('Piece not found');
+    }
+    return {
+      ...serializePiece(piece),
+      sheet: {
+        id: piece.sheet.id,
+        uuid: piece.sheet.uuid,
+        type: piece.sheet.type,
+        thickness: Number(piece.sheet.thickness),
+      },
+    };
+  }
+
+  async search(query: SearchPiecesQueryDto) {
+    const { page, limit, skip, take } = paginate(query.page, query.limit);
+    const reqW = query.width;
+    const reqH = query.height;
+
+    const dimensionFilter: Prisma.SheetPieceWhereInput = query.allowRotation
+      ? {
+          OR: [
+            { width: { gte: reqW }, height: { gte: reqH } },
+            { width: { gte: reqH }, height: { gte: reqW } },
+          ],
+        }
+      : {
+          width: { gte: reqW },
+          height: { gte: reqH },
+        };
+
+    const where: Prisma.SheetPieceWhereInput = {
+      status: PieceStatus.AVAILABLE,
+      ...dimensionFilter,
+      sheet: {
+        thickness: query.thickness,
+        ...(query.sheetType ? { type: query.sheetType } : {}),
+      },
+    };
+
+    const [pieces, total] = await Promise.all([
+      this.prisma.sheetPiece.findMany({
+        where,
+        skip,
+        take,
+        orderBy: [{ width: 'asc' }, { height: 'asc' }],
+        include: {
+          sheet: {
+            select: {
+              id: true,
+              uuid: true,
+              type: true,
+              thickness: true,
+            },
+          },
+        },
+      }),
+      this.prisma.sheetPiece.count({ where }),
+    ]);
+
+    const data = pieces.map((piece) => ({
+      ...serializePiece(piece),
+      sheet: {
+        ...piece.sheet,
+        thickness: Number(piece.sheet.thickness),
+      },
+    }));
+
+    return paginatedResponse(data, total, page, limit);
+  }
+
+  async withdraw(pieceId: number, dto: WithdrawPieceDto, userId: number) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT id FROM sheet_pieces WHERE id = ${pieceId} FOR UPDATE`;
+
+      const piece = await tx.sheetPiece.findUnique({
+        where: { id: pieceId },
+        include: { sheet: true },
+      });
+
+      if (!piece) {
+        throw new NotFoundException('Piece not found');
+      }
+
+      if (piece.status !== PieceStatus.AVAILABLE) {
+        throw new ConflictException('Piece is not available for withdrawal');
+      }
+
+      const pieceWidth = Number(piece.width);
+      const pieceHeight = Number(piece.height);
+
+      const cutResult = this.cuttingGeometry.fitsInside(
+        { width: pieceWidth, height: pieceHeight },
+        { width: dto.width, height: dto.height },
+        dto.allowRotation ?? false,
+      );
+
+      if (!cutResult.fits) {
+        throw new BadRequestException(
+          'Requested dimensions do not fit inside the piece',
+        );
+      }
+
+      const updateResult = await tx.sheetPiece.updateMany({
+        where: { id: pieceId, status: PieceStatus.AVAILABLE },
+        data: { status: PieceStatus.USED },
+      });
+
+      if (updateResult.count === 0) {
+        throw new ConflictException('Piece is no longer available');
+      }
+
+      const remainingPieces: SheetPiece[] = [];
+      for (const dims of cutResult.remainingPieces) {
+        const created = await tx.sheetPiece.create({
+          data: {
+            sheetId: piece.sheetId,
+            parentPieceId: pieceId,
+            width: dims.width,
+            height: dims.height,
+            status: PieceStatus.AVAILABLE,
+          },
+        });
+        remainingPieces.push(created);
+
+        await this.historyService.log(
+          {
+            action: AuditAction.PIECE_CREATED,
+            userId,
+            sheetId: piece.sheetId,
+            pieceId: created.id,
+            metadata: {
+              width: dims.width,
+              height: dims.height,
+              parentPieceId: pieceId,
+            },
+          },
+          tx,
+        );
+      }
+
+      const withdrawal = await tx.withdrawal.create({
+        data: {
+          sheetId: piece.sheetId,
+          sourcePieceId: pieceId,
+          requestedWidth: dto.width,
+          requestedHeight: dto.height,
+          actualWidth: cutResult.actualWidth,
+          actualHeight: cutResult.actualHeight,
+          rotated: cutResult.rotated,
+          userId,
+        },
+      });
+
+      await this.historyService.log(
+        {
+          action: AuditAction.PIECE_MARKED_USED,
+          userId,
+          sheetId: piece.sheetId,
+          pieceId,
+          metadata: { withdrawalId: withdrawal.id },
+        },
+        tx,
+      );
+
+      await this.historyService.log(
+        {
+          action: AuditAction.WITHDRAWAL_CREATED,
+          userId,
+          sheetId: piece.sheetId,
+          pieceId,
+          withdrawalId: withdrawal.id,
+          metadata: {
+            requestedWidth: dto.width,
+            requestedHeight: dto.height,
+            actualWidth: cutResult.actualWidth,
+            actualHeight: cutResult.actualHeight,
+            rotated: cutResult.rotated,
+            remainingPieceIds: remainingPieces.map((p) => p.id),
+          },
+        },
+        tx,
+      );
+
+      return {
+        withdrawal: serializeWithdrawal(withdrawal),
+        remainingPieces: remainingPieces.map(serializePiece),
+      };
+    });
+  }
+
+  async findHistory(pieceId: number) {
+    await this.findOne(pieceId);
+    return this.historyService.findByPieceId(pieceId);
+  }
+}

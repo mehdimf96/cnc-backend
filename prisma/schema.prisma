@@ -1,0 +1,138 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  EMPLOYEE
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum SheetStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum PieceStatus {
+  AVAILABLE
+  USED
+}
+
+enum AuditAction {
+  SHEET_CREATED
+  PIECE_CREATED
+  WITHDRAWAL_CREATED
+  PIECE_MARKED_USED
+  USER_CREATED
+  USER_ACTIVATED
+  USER_DEACTIVATED
+}
+
+model User {
+  id           Int          @id @default(autoincrement())
+  name         String
+  username     String       @unique
+  passwordHash String       @map("password_hash")
+  role         UserRole
+  status       UserStatus   @default(ACTIVE)
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  withdrawals Withdrawal[]
+  auditLogs   AuditLog[]
+
+  @@map("users")
+}
+
+model Sheet {
+  id        Int         @id @default(autoincrement())
+  uuid      String      @unique @default(uuid())
+  type      String
+  thickness Decimal     @db.Decimal(10, 2)
+  width     Decimal     @db.Decimal(10, 2)
+  height    Decimal     @db.Decimal(10, 2)
+  enteredAt DateTime    @map("entered_at")
+  status    SheetStatus @default(ACTIVE)
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  pieces      SheetPiece[]
+  withdrawals Withdrawal[]
+  auditLogs   AuditLog[]
+
+  @@map("sheets")
+}
+
+model SheetPiece {
+  id            Int         @id @default(autoincrement())
+  uuid          String      @unique @default(uuid())
+  sheetId       Int         @map("sheet_id")
+  parentPieceId Int?        @map("parent_piece_id")
+  width         Decimal     @db.Decimal(10, 2)
+  height        Decimal     @db.Decimal(10, 2)
+  status        PieceStatus @default(AVAILABLE)
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  sheet            Sheet        @relation(fields: [sheetId], references: [id])
+  parentPiece      SheetPiece?  @relation("PieceTree", fields: [parentPieceId], references: [id])
+  childPieces      SheetPiece[] @relation("PieceTree")
+  withdrawalsFrom  Withdrawal[] @relation("SourcePiece")
+  auditLogs        AuditLog[]
+
+  @@index([status])
+  @@index([sheetId])
+  @@map("sheet_pieces")
+}
+
+model Withdrawal {
+  id              Int      @id @default(autoincrement())
+  uuid            String   @unique @default(uuid())
+  sheetId         Int      @map("sheet_id")
+  sourcePieceId   Int      @map("source_piece_id")
+  requestedWidth  Decimal  @map("requested_width") @db.Decimal(10, 2)
+  requestedHeight Decimal  @map("requested_height") @db.Decimal(10, 2)
+  actualWidth     Decimal  @map("actual_width") @db.Decimal(10, 2)
+  actualHeight    Decimal  @map("actual_height") @db.Decimal(10, 2)
+  rotated         Boolean  @default(false)
+  userId          Int      @map("user_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  sheet       Sheet      @relation(fields: [sheetId], references: [id])
+  sourcePiece SheetPiece @relation("SourcePiece", fields: [sourcePieceId], references: [id])
+  user        User       @relation(fields: [userId], references: [id])
+  auditLogs   AuditLog[]
+
+  @@map("withdrawals")
+}
+
+model AuditLog {
+  id           Int         @id @default(autoincrement())
+  action       AuditAction
+  userId       Int?        @map("user_id")
+  sheetId      Int?        @map("sheet_id")
+  pieceId      Int?        @map("piece_id")
+  withdrawalId Int?        @map("withdrawal_id")
+  metadata     Json?
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  user       User?       @relation(fields: [userId], references: [id])
+  sheet      Sheet?      @relation(fields: [sheetId], references: [id])
+  piece      SheetPiece? @relation(fields: [pieceId], references: [id])
+  withdrawal Withdrawal? @relation(fields: [withdrawalId], references: [id])
+
+  @@index([action])
+  @@index([sheetId])
+  @@index([pieceId])
+  @@map("audit_logs")
+}
