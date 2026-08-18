@@ -12,7 +12,8 @@ export class LoginDto {
 
   @ApiProperty({
     example: 'Admin123!',
-    description: 'Account password (plain text — only sent over HTTPS in production)',
+    description:
+      'Account password (plain text — only sent over HTTPS in production)',
   })
   @IsString()
   @IsNotEmpty()

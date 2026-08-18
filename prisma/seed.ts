@@ -15,9 +15,9 @@ const adapter = new PrismaPg({
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  const adminUsername = process.env.SEED_ADMIN_USERNAME ?? 'admin';
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? 'Admin123!';
-  const adminName = process.env.SEED_ADMIN_NAME ?? 'System Administrator';
+  const adminUsername = process.env.SEED_ADMIN_USERNAME ?? 'alimohamadi';
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? 'AhmadAlimohamadi123';
+  const adminName = process.env.SEED_ADMIN_NAME ?? 'Ali Mohamadi';
   const employeePassword = process.env.SEED_EMPLOYEE_PASSWORD ?? 'Employee123!';
 
   await prisma.auditLog.deleteMany();
@@ -58,17 +58,19 @@ async function main() {
       data: {
         type: 'STAINLESS',
         thickness: 2,
-        width: 100,
-        height: 200,
-        enteredAt: new Date('2025-01-15'),
+        width: 1000,
+        height: 2000,
+        jalaliEntryDate: '14031026',
+        enteredAt: new Date('2025-01-15T12:00:00.000Z'),
+        barcode: '14031026-2-2000-1000-001',
       },
     });
 
     const piece = await tx.sheetPiece.create({
       data: {
         sheetId: sheet.id,
-        width: 100,
-        height: 200,
+        width: 1000,
+        height: 2000,
         status: PieceStatus.AVAILABLE,
       },
     });
@@ -78,7 +80,7 @@ async function main() {
         action: AuditAction.SHEET_CREATED,
         userId: admin.id,
         sheetId: sheet.id,
-        metadata: { type: 'STAINLESS', width: 100, height: 200 },
+        metadata: { type: 'STAINLESS', width: 1000, height: 2000 },
       },
     });
 
@@ -88,7 +90,7 @@ async function main() {
         userId: admin.id,
         sheetId: sheet.id,
         pieceId: piece.id,
-        metadata: { initial: true, width: 100, height: 200 },
+        metadata: { initial: true, width: 1000, height: 2000 },
       },
     });
 
@@ -100,17 +102,19 @@ async function main() {
       data: {
         type: 'GALVANIZED',
         thickness: 1.5,
-        width: 80,
-        height: 120,
-        enteredAt: new Date('2025-02-01'),
+        width: 800,
+        height: 1200,
+        jalaliEntryDate: '14031113',
+        enteredAt: new Date('2025-02-01T12:00:00.000Z'),
+        barcode: '14031113-1.5-1200-800-001',
       },
     });
 
     const piece = await tx.sheetPiece.create({
       data: {
         sheetId: sheet.id,
-        width: 80,
-        height: 120,
+        width: 800,
+        height: 1200,
         status: PieceStatus.AVAILABLE,
       },
     });
@@ -118,7 +122,7 @@ async function main() {
     return { sheet, piece };
   });
 
-  // Sample withdrawal on sheet A: 100x200 -> withdraw 50x50 -> 50x200 + 50x150
+  // Sample withdrawal on sheet A: 1000x2000 -> withdraw 500x500 -> 500x2000 + 500x1500
   const withdrawalResult = await prisma.$transaction(async (tx) => {
     await tx.sheetPiece.update({
       where: { id: sheetA.piece.id },
@@ -129,8 +133,8 @@ async function main() {
       data: {
         sheetId: sheetA.sheet.id,
         parentPieceId: sheetA.piece.id,
-        width: 50,
-        height: 200,
+        width: 500,
+        height: 2000,
         status: PieceStatus.AVAILABLE,
       },
     });
@@ -139,8 +143,8 @@ async function main() {
       data: {
         sheetId: sheetA.sheet.id,
         parentPieceId: sheetA.piece.id,
-        width: 50,
-        height: 150,
+        width: 500,
+        height: 1500,
         status: PieceStatus.AVAILABLE,
       },
     });
@@ -149,11 +153,13 @@ async function main() {
       data: {
         sheetId: sheetA.sheet.id,
         sourcePieceId: sheetA.piece.id,
-        requestedWidth: 50,
-        requestedHeight: 50,
-        actualWidth: 50,
-        actualHeight: 50,
+        requestedWidth: 500,
+        requestedHeight: 500,
+        actualWidth: 500,
+        actualHeight: 500,
         rotated: false,
+        customerName: 'Sample Customer',
+        orderId: 'ORD-1001',
         userId: employees[0].id,
       },
     });
@@ -173,21 +179,21 @@ async function main() {
           sheetId: sheetA.sheet.id,
           pieceId: sheetA.piece.id,
           withdrawalId: withdrawal.id,
-          metadata: { requestedWidth: 50, requestedHeight: 50 },
+          metadata: { requestedWidth: 500, requestedHeight: 500 },
         },
         {
           action: AuditAction.PIECE_CREATED,
           userId: employees[0].id,
           sheetId: sheetA.sheet.id,
           pieceId: pieceB.id,
-          metadata: { parentPieceId: sheetA.piece.id, width: 50, height: 200 },
+          metadata: { parentPieceId: sheetA.piece.id, width: 500, height: 2000 },
         },
         {
           action: AuditAction.PIECE_CREATED,
           userId: employees[0].id,
           sheetId: sheetA.sheet.id,
           pieceId: pieceC.id,
-          metadata: { parentPieceId: sheetA.piece.id, width: 50, height: 150 },
+          metadata: { parentPieceId: sheetA.piece.id, width: 500, height: 1500 },
         },
       ],
     });

@@ -12,7 +12,8 @@ import {
 export class SearchPiecesQueryDto {
   @ApiProperty({
     example: 2,
-    description: 'Required sheet thickness in mm — only pieces from matching sheets are returned',
+    description:
+      'Required sheet thickness in mm — only pieces from matching sheets are returned',
   })
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
@@ -20,8 +21,8 @@ export class SearchPiecesQueryDto {
   thickness: number;
 
   @ApiProperty({
-    example: 20,
-    description: 'Required cut width in cm — piece must be at least this wide',
+    example: 500,
+    description: 'Required cut width in mm — piece must be at least this wide',
   })
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
@@ -29,8 +30,8 @@ export class SearchPiecesQueryDto {
   width: number;
 
   @ApiProperty({
-    example: 20,
-    description: 'Required cut height in cm — piece must be at least this tall',
+    example: 500,
+    description: 'Required cut height in mm — piece must be at least this tall',
   })
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
@@ -50,7 +51,8 @@ export class SearchPiecesQueryDto {
 
   @ApiPropertyOptional({
     example: 'STAINLESS',
-    description: 'Optional filter — only search pieces from sheets of this type',
+    description:
+      'Optional filter — only search pieces from sheets of this type',
   })
   @IsOptional()
   @IsString()

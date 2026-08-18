@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AuditAction, Prisma } from '../../generated/prisma/client';
+import { serializeAuditLog } from '../common/utils';
 import { PrismaService } from '../prisma/prisma.service';
 
 export interface AuditLogInput {
@@ -15,29 +16,32 @@ export interface AuditLogInput {
 export class HistoryService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private readonly auditLogInclude = {
+    user: { select: { id: true, name: true, username: true } },
+    withdrawal: { select: { customerName: true, orderId: true } },
+  } as const;
+
   async log(input: AuditLogInput, tx?: Prisma.TransactionClient) {
     const client = tx ?? this.prisma;
     return client.auditLog.create({ data: input });
   }
 
   async findBySheetId(sheetId: number) {
-    return this.prisma.auditLog.findMany({
+    const logs = await this.prisma.auditLog.findMany({
       where: { sheetId },
       orderBy: { createdAt: 'desc' },
-      include: {
-        user: { select: { id: true, name: true, username: true } },
-      },
+      include: this.auditLogInclude,
     });
+    return logs.map(serializeAuditLog);
   }
 
   async findByPieceId(pieceId: number) {
-    return this.prisma.auditLog.findMany({
+    const logs = await this.prisma.auditLog.findMany({
       where: { pieceId },
       orderBy: { createdAt: 'desc' },
-      include: {
-        user: { select: { id: true, name: true, username: true } },
-      },
+      include: this.auditLogInclude,
     });
+    return logs.map(serializeAuditLog);
   }
 
   async findAll(page = 1, limit = 20) {
@@ -47,12 +51,10 @@ export class HistoryService {
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
-        include: {
-          user: { select: { id: true, name: true, username: true } },
-        },
+        include: this.auditLogInclude,
       }),
       this.prisma.auditLog.count(),
     ]);
-    return { data, total };
+    return { data: data.map(serializeAuditLog), total };
   }
 }

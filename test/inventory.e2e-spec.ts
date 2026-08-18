@@ -12,6 +12,14 @@ import {
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 
+function withdrawPayload(overrides: Record<string, unknown> = {}) {
+  return {
+    customerName: 'Test Customer',
+    orderId: 'ORD-TEST-1',
+    ...overrides,
+  };
+}
+
 describe('Steel Inventory (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
@@ -180,28 +188,32 @@ describe('Steel Inventory (e2e)', () => {
   });
 
   describe('Sheets', () => {
-    it('creates sheet with UUID and initial piece', async () => {
+    it('creates sheet with UUID, barcode, and initial piece', async () => {
       const res = await request(app.getHttpServer())
         .post('/sheets')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
           type: 'STAINLESS',
           thickness: 2,
-          width: 100,
-          height: 200,
+          width: 1000,
+          height: 2000,
+          enteredAt: '1405/05/25',
         })
         .expect(201);
 
       expect(res.body.uuid).toBeDefined();
-      expect(res.body.width).toBe(100);
-      expect(res.body.height).toBe(200);
+      expect(res.body.barcode).toBe('14050525-2-2000-1000-001');
+      expect(res.body.enteredAt).toBe('1405/05/25');
+      expect(res.body.width).toBe(1000);
+      expect(res.body.height).toBe(2000);
       expect(res.body.initialPieceId).toBeDefined();
 
       const sheet = await prisma.sheet.findUnique({
         where: { id: res.body.id },
       });
-      expect(Number(sheet?.width)).toBe(100);
-      expect(Number(sheet?.height)).toBe(200);
+      expect(Number(sheet?.width)).toBe(1000);
+      expect(Number(sheet?.height)).toBe(2000);
+      expect(sheet?.barcode).toBe('14050525-2-2000-1000-001');
     });
 
     it('employee can create sheet', async () => {
@@ -211,13 +223,119 @@ describe('Steel Inventory (e2e)', () => {
         .send({
           type: 'GALVANIZED',
           thickness: 1.5,
-          width: 80,
-          height: 120,
+          width: 800,
+          height: 1200,
+          enteredAt: '1405/05/25',
         })
         .expect(201);
 
       expect(res.body.uuid).toBeDefined();
+      expect(res.body.barcode).toBe('14050525-1.5-1200-800-001');
       expect(res.body.initialPieceId).toBeDefined();
+    });
+
+    it('rejects client-provided barcode', async () => {
+      await request(app.getHttpServer())
+        .post('/sheets')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          type: 'STAINLESS',
+          thickness: 2,
+          width: 1000,
+          height: 2000,
+          enteredAt: '1405/05/25',
+          barcode: 'custom-barcode',
+        })
+        .expect(400);
+    });
+  });
+
+  describe('Sheet barcode generation', () => {
+    const sheetPayload = {
+      type: 'STAINLESS',
+      thickness: 2,
+      width: 1000,
+      height: 2000,
+      enteredAt: '1405/06/01',
+    };
+
+    it('increments sequence for identical sheets on the same Jalali date', async () => {
+      const first = await request(app.getHttpServer())
+        .post('/sheets')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(sheetPayload)
+        .expect(201);
+      expect(first.body.barcode).toBe('14050601-2-2000-1000-001');
+
+      const second = await request(app.getHttpServer())
+        .post('/sheets')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(sheetPayload)
+        .expect(201);
+      expect(second.body.barcode).toBe('14050601-2-2000-1000-002');
+
+      const third = await request(app.getHttpServer())
+        .post('/sheets')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send(sheetPayload)
+        .expect(201);
+      expect(third.body.barcode).toBe('14050601-2-2000-1000-003');
+    });
+
+    it('resets sequence when thickness changes', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/sheets')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ ...sheetPayload, thickness: 3 })
+        .expect(201);
+
+      expect(res.body.barcode).toBe('14050601-3-2000-1000-001');
+    });
+
+    it('resets sequence when length (height) changes', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/sheets')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ ...sheetPayload, height: 2500 })
+        .expect(201);
+
+      expect(res.body.barcode).toBe('14050601-2-2500-1000-001');
+    });
+
+    it('resets sequence when width changes', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/sheets')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ ...sheetPayload, width: 1200 })
+        .expect(201);
+
+      expect(res.body.barcode).toBe('14050601-2-2000-1200-001');
+    });
+
+    it('resets sequence for a different Jalali date', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/sheets')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ ...sheetPayload, enteredAt: '1405/06/02' })
+        .expect(201);
+
+      expect(res.body.barcode).toBe('14050602-2-2000-1000-001');
+    });
+
+    it('enforces unique barcode values in the database', async () => {
+      await expect(
+        prisma.sheet.create({
+          data: {
+            type: 'STAINLESS',
+            thickness: 2,
+            width: 1000,
+            height: 2000,
+            jalaliEntryDate: '14050601',
+            enteredAt: new Date('2026-08-16T12:00:00.000Z'),
+            barcode: '14050601-2-2000-1000-001',
+          },
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -232,19 +350,19 @@ describe('Steel Inventory (e2e)', () => {
         .send({
           type: 'STAINLESS',
           thickness: 2,
-          width: 100,
-          height: 200,
+          width: 1000,
+          height: 2000,
         });
 
       sheetId = sheetRes.body.id;
       pieceId = sheetRes.body.initialPieceId;
     });
 
-    it('100x200 withdraw 50x50 creates 50x200 and 50x150', async () => {
+    it('1000x2000 withdraw 500x500 creates 500x2000 and 500x1500', async () => {
       const res = await request(app.getHttpServer())
         .post(`/pieces/${pieceId}/withdraw`)
         .set('Authorization', `Bearer ${employeeToken}`)
-        .send({ width: 50, height: 50 })
+        .send(withdrawPayload({ width: 500, height: 500 }))
         .expect(201);
 
       const dims = res.body.remainingPieces.map(
@@ -256,31 +374,31 @@ describe('Steel Inventory (e2e)', () => {
 
       expect(dims).toEqual(
         expect.arrayContaining([
-          { width: 50, height: 200 },
-          { width: 50, height: 150 },
+          { width: 500, height: 2000 },
+          { width: 500, height: 1500 },
         ]),
       );
 
       const sheet = await prisma.sheet.findUnique({ where: { id: sheetId } });
-      expect(Number(sheet?.width)).toBe(100);
-      expect(Number(sheet?.height)).toBe(200);
+      expect(Number(sheet?.width)).toBe(1000);
+      expect(Number(sheet?.height)).toBe(2000);
     });
 
-    it('50x150 withdraw 20x30 creates 30x150 and 20x120', async () => {
+    it('500x1500 withdraw 200x300 creates 300x1500 and 200x1200', async () => {
       const first = await request(app.getHttpServer())
         .post(`/pieces/${pieceId}/withdraw`)
         .set('Authorization', `Bearer ${employeeToken}`)
-        .send({ width: 50, height: 50 });
+        .send(withdrawPayload({ width: 500, height: 500 }));
 
       const pieceC = first.body.remainingPieces.find(
         (p: { width: number; height: number }) =>
-          p.width === 50 && p.height === 150,
+          p.width === 500 && p.height === 1500,
       );
 
       const res = await request(app.getHttpServer())
         .post(`/pieces/${pieceC.id}/withdraw`)
         .set('Authorization', `Bearer ${employeeToken}`)
-        .send({ width: 20, height: 30 })
+        .send(withdrawPayload({ width: 200, height: 300 }))
         .expect(201);
 
       const dims = res.body.remainingPieces.map(
@@ -292,8 +410,8 @@ describe('Steel Inventory (e2e)', () => {
 
       expect(dims).toEqual(
         expect.arrayContaining([
-          { width: 30, height: 150 },
-          { width: 20, height: 120 },
+          { width: 300, height: 1500 },
+          { width: 200, height: 1200 },
         ]),
       );
     });
@@ -302,7 +420,7 @@ describe('Steel Inventory (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post(`/pieces/${pieceId}/withdraw`)
         .set('Authorization', `Bearer ${employeeToken}`)
-        .send({ width: 50, height: 50 });
+        .send(withdrawPayload({ width: 500, height: 500 }));
 
       for (const piece of res.body.remainingPieces) {
         const dbPiece = await prisma.sheetPiece.findUnique({
@@ -320,14 +438,14 @@ describe('Steel Inventory (e2e)', () => {
         .send({
           type: 'STAINLESS',
           thickness: 2,
-          width: 30,
-          height: 20,
+          width: 300,
+          height: 200,
         });
 
       const res = await request(app.getHttpServer())
         .post(`/pieces/${smallSheet.body.initialPieceId}/withdraw`)
         .set('Authorization', `Bearer ${employeeToken}`)
-        .send({ width: 20, height: 30, allowRotation: true })
+        .send(withdrawPayload({ width: 200, height: 300, allowRotation: true }))
         .expect(201);
 
       expect(res.body.withdrawal.rotated).toBe(true);
@@ -337,7 +455,7 @@ describe('Steel Inventory (e2e)', () => {
       await request(app.getHttpServer())
         .post(`/pieces/${pieceId}/withdraw`)
         .set('Authorization', `Bearer ${employeeToken}`)
-        .send({ width: 200, height: 200 })
+        .send(withdrawPayload({ width: 2000, height: 2000 }))
         .expect(400);
     });
 
@@ -345,12 +463,12 @@ describe('Steel Inventory (e2e)', () => {
       await request(app.getHttpServer())
         .post(`/pieces/${pieceId}/withdraw`)
         .set('Authorization', `Bearer ${employeeToken}`)
-        .send({ width: 50, height: 50 });
+        .send(withdrawPayload({ width: 500, height: 500 }));
 
       await request(app.getHttpServer())
         .post(`/pieces/${pieceId}/withdraw`)
         .set('Authorization', `Bearer ${employeeToken}`)
-        .send({ width: 10, height: 10 })
+        .send(withdrawPayload({ width: 100, height: 100 }))
         .expect(409);
     });
 
@@ -359,8 +477,8 @@ describe('Steel Inventory (e2e)', () => {
         .get('/pieces/search')
         .query({
           thickness: 2,
-          width: 50,
-          height: 50,
+          width: 500,
+          height: 500,
           allowRotation: false,
           sheetType: 'STAINLESS',
         })
@@ -384,8 +502,8 @@ describe('Steel Inventory (e2e)', () => {
         .send({
           type: 'STAINLESS',
           thickness: 2,
-          width: 100,
-          height: 200,
+          width: 1000,
+          height: 2000,
         });
 
       const id = sheetRes.body.initialPieceId;
@@ -393,7 +511,7 @@ describe('Steel Inventory (e2e)', () => {
       await request(app.getHttpServer())
         .post(`/pieces/${id}/withdraw`)
         .set('Authorization', `Bearer ${employeeToken}`)
-        .send({ width: 150, height: 150 })
+        .send(withdrawPayload({ width: 1500, height: 1500 }))
         .expect(400);
 
       const piece = await prisma.sheetPiece.findUnique({ where: { id } });
@@ -414,8 +532,8 @@ describe('Steel Inventory (e2e)', () => {
         .send({
           type: 'STAINLESS',
           thickness: 2,
-          width: 100,
-          height: 200,
+          width: 1000,
+          height: 2000,
         });
 
       const id = sheetRes.body.initialPieceId;
@@ -424,11 +542,11 @@ describe('Steel Inventory (e2e)', () => {
         request(app.getHttpServer())
           .post(`/pieces/${id}/withdraw`)
           .set('Authorization', `Bearer ${employeeToken}`)
-          .send({ width: 50, height: 50 }),
+          .send(withdrawPayload({ width: 500, height: 500 })),
         request(app.getHttpServer())
           .post(`/pieces/${id}/withdraw`)
           .set('Authorization', `Bearer ${employeeToken}`)
-          .send({ width: 40, height: 40 }),
+          .send(withdrawPayload({ width: 400, height: 400 })),
       ]);
 
       const statuses = [first.status, second.status].sort();
@@ -452,14 +570,14 @@ describe('Steel Inventory (e2e)', () => {
         .send({
           type: 'STAINLESS',
           thickness: 2,
-          width: 100,
-          height: 200,
+          width: 1000,
+          height: 2000,
         });
 
       await request(app.getHttpServer())
         .post(`/pieces/${sheetRes.body.initialPieceId}/withdraw`)
         .set('Authorization', `Bearer ${employeeToken}`)
-        .send({ width: 10, height: 10 });
+        .send(withdrawPayload({ width: 100, height: 100 }));
 
       const history = await request(app.getHttpServer())
         .get(`/sheets/${sheetRes.body.id}/history`)
@@ -469,6 +587,12 @@ describe('Steel Inventory (e2e)', () => {
       const actions = history.body.map((h: { action: string }) => h.action);
       expect(actions).toContain(AuditAction.SHEET_CREATED);
       expect(actions).toContain(AuditAction.WITHDRAWAL_CREATED);
+
+      const withdrawalEntry = history.body.find(
+        (h: { action: string }) => h.action === AuditAction.WITHDRAWAL_CREATED,
+      );
+      expect(withdrawalEntry.customerName).toBe('Test Customer');
+      expect(withdrawalEntry.orderId).toBe('ORD-TEST-1');
     });
   });
 });

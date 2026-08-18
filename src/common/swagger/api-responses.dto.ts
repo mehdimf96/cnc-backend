@@ -40,7 +40,8 @@ export class UserResponseDto {
 export class LoginResponseDto {
   @ApiProperty({
     example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
-    description: 'JWT bearer token — use in Authorization header for protected endpoints',
+    description:
+      'JWT bearer token — use in Authorization header for protected endpoints',
   })
   accessToken: string;
 
@@ -54,9 +55,16 @@ export class SheetResponseDto {
 
   @ApiProperty({
     example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
-    description: 'Unique identifier for barcode/QR generation',
+    description: 'Internal UUID (separate from the human-readable barcode)',
   })
   uuid: string;
+
+  @ApiPropertyOptional({
+    example: '14050525-2-2000-1000-001',
+    description:
+      'Auto-generated barcode string for physical label scanning (Jalali date + dimensions + sequence)',
+  })
+  barcode?: string | null;
 
   @ApiProperty({ example: 'STAINLESS' })
   type: string;
@@ -64,14 +72,23 @@ export class SheetResponseDto {
   @ApiProperty({ example: 2, description: 'Thickness in mm' })
   thickness: number;
 
-  @ApiProperty({ example: 100, description: 'Original width in cm — never changes after creation' })
+  @ApiProperty({
+    example: 1000,
+    description: 'Original width in mm — never changes after creation',
+  })
   width: number;
 
-  @ApiProperty({ example: 200, description: 'Original height in cm — never changes after creation' })
+  @ApiProperty({
+    example: 2000,
+    description: 'Original height (length) in mm — never changes after creation',
+  })
   height: number;
 
-  @ApiProperty({ example: '2025-01-15T00:00:00.000Z' })
-  enteredAt: Date;
+  @ApiProperty({
+    example: '1405/05/25',
+    description: 'Warehouse entry date (Jalali/Persian calendar)',
+  })
+  enteredAt: string | Date;
 
   @ApiProperty({ example: 'ACTIVE', enum: ['ACTIVE', 'INACTIVE'] })
   status: string;
@@ -86,7 +103,8 @@ export class SheetResponseDto {
 export class CreateSheetResponseDto extends SheetResponseDto {
   @ApiProperty({
     example: 5,
-    description: 'ID of the automatically created initial AVAILABLE piece (full sheet size)',
+    description:
+      'ID of the automatically created initial AVAILABLE piece (full sheet size)',
   })
   initialPieceId: number;
 }
@@ -120,12 +138,16 @@ export class PieceResponseDto {
   @ApiProperty({ example: 'b2c3d4e5-f6a7-8901-bcde-f12345678901' })
   uuid: string;
 
-  @ApiProperty({ example: 1, description: 'Always points to the original Sheet' })
+  @ApiProperty({
+    example: 1,
+    description: 'Always points to the original Sheet',
+  })
   sheetId: number;
 
   @ApiPropertyOptional({
     example: 3,
-    description: 'ID of the piece this was cut from (null for the initial piece)',
+    description:
+      'ID of the piece this was cut from (null for the initial piece)',
   })
   parentPieceId?: number | null;
 
@@ -182,14 +204,29 @@ export class WithdrawalResponseDto {
   @ApiProperty({ example: 50, description: 'Height requested by the user' })
   requestedHeight: number;
 
-  @ApiProperty({ example: 50, description: 'Actual cut width (may differ when rotated)' })
+  @ApiProperty({
+    example: 50,
+    description: 'Actual cut width (may differ when rotated)',
+  })
   actualWidth: number;
 
-  @ApiProperty({ example: 50, description: 'Actual cut height (may differ when rotated)' })
+  @ApiProperty({
+    example: 50,
+    description: 'Actual cut height (may differ when rotated)',
+  })
   actualHeight: number;
 
-  @ApiProperty({ example: false, description: 'Whether the piece was rotated to fit the request' })
+  @ApiProperty({
+    example: false,
+    description: 'Whether the piece was rotated to fit the request',
+  })
   rotated: boolean;
+
+  @ApiProperty({ example: 'Acme Corp' })
+  customerName: string;
+
+  @ApiProperty({ example: 'ORD-1042' })
+  orderId: string;
 
   @ApiProperty({ example: 2 })
   userId: number;
@@ -204,7 +241,8 @@ export class WithdrawPieceResponseDto {
 
   @ApiProperty({
     type: [PieceResponseDto],
-    description: 'New AVAILABLE pieces created from the remaining material after the cut',
+    description:
+      'New AVAILABLE pieces created from the remaining material after the cut',
   })
   remainingPieces: PieceResponseDto[];
 }
@@ -249,6 +287,18 @@ export class AuditLogResponseDto {
 
   @ApiPropertyOptional({ example: 1 })
   withdrawalId?: number;
+
+  @ApiPropertyOptional({
+    example: 'Acme Corp',
+    description: 'Present on withdrawal-related history entries',
+  })
+  customerName?: string;
+
+  @ApiPropertyOptional({
+    example: 'ORD-1042',
+    description: 'Present on withdrawal-related history entries',
+  })
+  orderId?: string;
 
   @ApiPropertyOptional({ example: { width: 100, height: 200 } })
   metadata?: Record<string, unknown>;

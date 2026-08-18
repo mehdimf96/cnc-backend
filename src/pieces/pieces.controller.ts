@@ -56,8 +56,8 @@ Finds AVAILABLE pieces that can fit a requested cut size.
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | \`thickness\` | number | yes | Sheet thickness in mm |
-| \`width\` | number | yes | Required cut width in cm |
-| \`height\` | number | yes | Required cut height in cm |
+| \`width\` | number | yes | Required cut width in mm |
+| \`height\` | number | yes | Required cut height in mm |
 | \`allowRotation\` | boolean | no | If true, also match rotated pieces (default: false) |
 | \`sheetType\` | string | no | Filter by sheet type (e.g. STAINLESS) |
 | \`page\` | number | no | Page number (default: 1) |
@@ -71,7 +71,10 @@ Finds AVAILABLE pieces that can fit a requested cut size.
     `,
   })
   @ApiOkResponse({ type: PaginatedPiecesResponseDto })
-  @ApiBadRequestResponse({ type: MessageResponseDto, description: 'Invalid query parameters' })
+  @ApiBadRequestResponse({
+    type: MessageResponseDto,
+    description: 'Invalid query parameters',
+  })
   @ApiUnauthorizedResponse({ type: MessageResponseDto })
   search(@Query() query: SearchPiecesQueryDto) {
     return this.piecesService.search(query);
@@ -92,7 +95,10 @@ Returns a single SheetPiece with its parent sheet summary.
   })
   @ApiParam({ name: 'id', type: Number, example: 5 })
   @ApiOkResponse({ type: PieceWithSheetResponseDto })
-  @ApiNotFoundResponse({ type: MessageResponseDto, description: 'Piece not found' })
+  @ApiNotFoundResponse({
+    type: MessageResponseDto,
+    description: 'Piece not found',
+  })
   @ApiUnauthorizedResponse({ type: MessageResponseDto })
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.piecesService.findOne(id);
@@ -111,8 +117,10 @@ Cuts a requested size from an AVAILABLE piece using corner-cut geometry.
 **Request body:**
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| \`width\` | number | yes | Requested cut width in cm |
-| \`height\` | number | yes | Requested cut height in cm |
+| \`width\` | number | yes | Requested cut width in mm |
+| \`height\` | number | yes | Requested cut height in mm |
+| \`customerName\` | string | yes | Customer name for this withdrawal |
+| \`orderId\` | string | yes | Order ID associated with this withdrawal |
 | \`allowRotation\` | boolean | no | Allow 90° rotation to fit (default: false) |
 
 **What happens (single database transaction):**
@@ -143,11 +151,18 @@ Cuts a requested size from an AVAILABLE piece using corner-cut geometry.
   @ApiParam({ name: 'id', type: Number, example: 5 })
   @ApiCreatedResponse({
     type: WithdrawPieceResponseDto,
-    description: 'Cut successful — source piece marked USED, remaining pieces created',
+    description:
+      'Cut successful — source piece marked USED, remaining pieces created',
   })
-  @ApiBadRequestResponse({ type: MessageResponseDto, description: 'Dimensions do not fit inside the piece' })
+  @ApiBadRequestResponse({
+    type: MessageResponseDto,
+    description: 'Dimensions do not fit inside the piece',
+  })
   @ApiNotFoundResponse({ type: MessageResponseDto })
-  @ApiConflictResponse({ type: MessageResponseDto, description: 'Piece is not AVAILABLE (already used or concurrent conflict)' })
+  @ApiConflictResponse({
+    type: MessageResponseDto,
+    description: 'Piece is not AVAILABLE (already used or concurrent conflict)',
+  })
   @ApiUnauthorizedResponse({ type: MessageResponseDto })
   withdraw(
     @Param('id', ParseIntPipe) id: number,

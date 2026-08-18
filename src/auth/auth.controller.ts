@@ -6,7 +6,10 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { LoginResponseDto, MessageResponseDto } from '../common/swagger/api-responses.dto';
+import {
+  LoginResponseDto,
+  MessageResponseDto,
+} from '../common/swagger/api-responses.dto';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 
@@ -41,7 +44,8 @@ Authenticates a user and returns a JWT bearer token.
   })
   @ApiCreatedResponse({
     type: LoginResponseDto,
-    description: 'Login successful — use accessToken for all protected endpoints',
+    description:
+      'Login successful — use accessToken for all protected endpoints',
   })
   @ApiUnauthorizedResponse({
     type: MessageResponseDto,

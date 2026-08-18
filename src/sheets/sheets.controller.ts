@@ -56,12 +56,12 @@ Registers an original steel sheet as it entered the warehouse.
 |-------|------|----------|-------------|
 | \`type\` | string | yes | Steel type label (e.g. STAINLESS, GALVANIZED) |
 | \`thickness\` | number | yes | Thickness in mm (> 0) |
-| \`width\` | number | yes | Original width in cm (> 0) — **never changes** after creation |
-| \`height\` | number | yes | Original height in cm (> 0) — **never changes** after creation |
-| \`enteredAt\` | date | no | Warehouse entry date (defaults to now) |
+| \`width\` | number | yes | Original width in mm (> 0) — **never changes** after creation |
+| \`height\` | number | yes | Original height (length) in mm (> 0) — **never changes** after creation |
+| \`enteredAt\` | string | no | Warehouse entry date in Jalali format \`YYYY/MM/DD\` (defaults to today) |
 
 **What happens automatically:**
-1. A Sheet record is created with a generated UUID (for barcode/QR)
+1. A Sheet record is created with a generated UUID and a unique barcode string
 2. One AVAILABLE SheetPiece is created at the full sheet size
 
 **Response:** Sheet object + \`initialPieceId\` pointing to the first piece
@@ -71,7 +71,8 @@ Registers an original steel sheet as it entered the warehouse.
   })
   @ApiCreatedResponse({
     type: CreateSheetResponseDto,
-    description: 'Sheet registered with initial AVAILABLE piece created in the same transaction',
+    description:
+      'Sheet registered with initial AVAILABLE piece created in the same transaction',
   })
   @ApiUnauthorizedResponse({ type: MessageResponseDto })
   create(@Body() dto: CreateSheetDto, @CurrentUser() user: { id: number }) {
@@ -122,7 +123,10 @@ Returns a single sheet with its **original** dimensions.
   })
   @ApiParam({ name: 'id', type: Number, example: 1 })
   @ApiOkResponse({ type: SheetResponseDto })
-  @ApiNotFoundResponse({ type: MessageResponseDto, description: 'Sheet not found' })
+  @ApiNotFoundResponse({
+    type: MessageResponseDto,
+    description: 'Sheet not found',
+  })
   @ApiUnauthorizedResponse({ type: MessageResponseDto })
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.sheetsService.findOne(id);

@@ -1,11 +1,18 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsNumber, IsOptional, IsPositive } from 'class-validator';
+import {
+  IsBoolean,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsPositive,
+  IsString,
+} from 'class-validator';
 
 export class WithdrawPieceDto {
   @ApiProperty({
-    example: 50,
-    description: 'Requested cut width in cm. Must fit inside the source piece.',
+    example: 500,
+    description: 'Requested cut width in mm. Must fit inside the source piece.',
   })
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
@@ -13,13 +20,30 @@ export class WithdrawPieceDto {
   width: number;
 
   @ApiProperty({
-    example: 50,
-    description: 'Requested cut height in cm. Must fit inside the source piece.',
+    example: 500,
+    description:
+      'Requested cut height in mm. Must fit inside the source piece.',
   })
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @IsPositive()
   height: number;
+
+  @ApiProperty({
+    example: 'Acme Corp',
+    description: 'Customer name for this withdrawal',
+  })
+  @IsString()
+  @IsNotEmpty()
+  customerName: string;
+
+  @ApiProperty({
+    example: 'ORD-1042',
+    description: 'Order ID associated with this withdrawal',
+  })
+  @IsString()
+  @IsNotEmpty()
+  orderId: string;
 
   @ApiPropertyOptional({
     example: false,

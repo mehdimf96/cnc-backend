@@ -63,8 +63,14 @@ Creates a new ADMIN or EMPLOYEE account.
     `,
   })
   @ApiCreatedResponse({ type: UserResponseDto })
-  @ApiConflictResponse({ type: MessageResponseDto, description: 'Username already exists' })
-  @ApiForbiddenResponse({ type: MessageResponseDto, description: 'EMPLOYEE cannot access this endpoint' })
+  @ApiConflictResponse({
+    type: MessageResponseDto,
+    description: 'Username already exists',
+  })
+  @ApiForbiddenResponse({
+    type: MessageResponseDto,
+    description: 'EMPLOYEE cannot access this endpoint',
+  })
   @ApiUnauthorizedResponse({ type: MessageResponseDto })
   create(@Body() dto: CreateUserDto, @CurrentUser() user: { id: number }) {
     return this.usersService.create(dto, user.id);
@@ -103,7 +109,10 @@ Returns a single user by database ID.
   })
   @ApiParam({ name: 'id', type: Number, example: 1 })
   @ApiOkResponse({ type: UserResponseDto })
-  @ApiNotFoundResponse({ type: MessageResponseDto, description: 'User not found' })
+  @ApiNotFoundResponse({
+    type: MessageResponseDto,
+    description: 'User not found',
+  })
   @ApiForbiddenResponse({ type: MessageResponseDto })
   @ApiUnauthorizedResponse({ type: MessageResponseDto })
   findOne(@Param('id', ParseIntPipe) id: number) {
@@ -132,7 +141,10 @@ Updates one or more fields on an existing user. All body fields are optional.
   @ApiParam({ name: 'id', type: Number, example: 1 })
   @ApiOkResponse({ type: UserResponseDto })
   @ApiNotFoundResponse({ type: MessageResponseDto })
-  @ApiConflictResponse({ type: MessageResponseDto, description: 'Username already taken' })
+  @ApiConflictResponse({
+    type: MessageResponseDto,
+    description: 'Username already taken',
+  })
   @ApiForbiddenResponse({ type: MessageResponseDto })
   @ApiUnauthorizedResponse({ type: MessageResponseDto })
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateUserDto) {

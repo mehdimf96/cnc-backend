@@ -1,3 +1,5 @@
+import { jalaliDateKeyToString } from './jalali-date';
+
 export function paginate(page = 1, limit = 20) {
   const safePage = Math.max(1, page);
   const safeLimit = Math.min(100, Math.max(1, limit));
@@ -44,11 +46,18 @@ export function serializePiece<T extends Record<string, unknown>>(piece: T) {
 }
 
 export function serializeSheet<T extends Record<string, unknown>>(sheet: T) {
+  const { jalaliEntryDate, enteredAt: storedEnteredAt, ...rest } = sheet;
+  const enteredAt =
+    typeof jalaliEntryDate === 'string'
+      ? jalaliDateKeyToString(jalaliEntryDate)
+      : storedEnteredAt;
+
   return {
-    ...sheet,
-    thickness: decimalToNumber(sheet.thickness as { toNumber(): number }),
-    width: decimalToNumber(sheet.width as { toNumber(): number }),
-    height: decimalToNumber(sheet.height as { toNumber(): number }),
+    ...rest,
+    thickness: decimalToNumber(rest.thickness as { toNumber(): number }),
+    width: decimalToNumber(rest.width as { toNumber(): number }),
+    height: decimalToNumber(rest.height as { toNumber(): number }),
+    enteredAt,
   };
 }
 
@@ -69,5 +78,22 @@ export function serializeWithdrawal<T extends Record<string, unknown>>(
     actualHeight: decimalToNumber(
       withdrawal.actualHeight as { toNumber(): number },
     ),
+  };
+}
+
+type AuditLogWithRelations = {
+  withdrawal?: {
+    customerName: string;
+    orderId: string;
+  } | null;
+  [key: string]: unknown;
+};
+
+export function serializeAuditLog<T extends AuditLogWithRelations>(log: T) {
+  const { withdrawal, ...rest } = log;
+  return {
+    ...rest,
+    customerName: withdrawal?.customerName,
+    orderId: withdrawal?.orderId,
   };
 }

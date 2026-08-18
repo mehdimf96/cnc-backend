@@ -19,7 +19,8 @@ export class CreateUserDto {
   @ApiProperty({
     example: 'Password1!',
     minLength: 6,
-    description: 'Plain-text password — stored hashed with bcrypt (min 6 characters)',
+    description:
+      'Plain-text password — stored hashed with bcrypt (min 6 characters)',
   })
   @IsString()
   @MinLength(6)

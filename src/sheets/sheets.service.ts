@@ -1,26 +1,66 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AuditAction, PieceStatus } from '../../generated/prisma/client';
-import { paginate, paginatedResponse, serializeSheet } from '../common/utils';
+import {
+  formatJalaliDateKey,
+  formatJalaliDateString,
+  jalaliPartsToUtcDate,
+  parseJalaliDateString,
+  todayJalaliParts,
+} from '../common/jalali-date';
+import {
+  paginate,
+  paginatedResponse,
+  serializePiece,
+  serializeSheet,
+} from '../common/utils';
 import { HistoryService } from '../history/history.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSheetDto } from './dto/create-sheet.dto';
+import { SteelSheetBarcodeService } from './steel-sheet-barcode.service';
 
 @Injectable()
 export class SheetsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly historyService: HistoryService,
+    private readonly barcodeService: SteelSheetBarcodeService,
   ) {}
 
   async create(dto: CreateSheetDto, userId: number) {
+    const jalaliParts = dto.enteredAt
+      ? parseJalaliDateString(dto.enteredAt)!
+      : todayJalaliParts();
+    const jalaliEntryDate = formatJalaliDateKey(jalaliParts);
+    const enteredAt = jalaliPartsToUtcDate(jalaliParts);
+
     return this.prisma.$transaction(async (tx) => {
+      const barcodeInput = this.barcodeService.buildBarcodeInput(
+        jalaliEntryDate,
+        dto.thickness,
+        dto.width,
+        dto.height,
+      );
+      const sequence = await this.barcodeService.resolveNextSequence(
+        tx,
+        barcodeInput,
+      );
+      const barcode = this.barcodeService.generateSteelSheetBarcode(
+        jalaliEntryDate,
+        barcodeInput.thickness,
+        barcodeInput.widthMm,
+        barcodeInput.heightMm,
+        sequence,
+      );
+
       const sheet = await tx.sheet.create({
         data: {
           type: dto.type,
           thickness: dto.thickness,
           width: dto.width,
           height: dto.height,
-          enteredAt: dto.enteredAt ?? new Date(),
+          jalaliEntryDate,
+          enteredAt,
+          barcode,
         },
       });
 
@@ -43,6 +83,8 @@ export class SheetsService {
             thickness: dto.thickness,
             width: dto.width,
             height: dto.height,
+            barcode,
+            enteredAt: formatJalaliDateString(jalaliParts),
           },
         },
         tx,
@@ -121,7 +163,12 @@ export class SheetsService {
       this.prisma.sheetPiece.count({ where: { sheetId } }),
     ]);
 
-    return paginatedResponse(pieces, total, safePage, safeLimit);
+    return paginatedResponse(
+      pieces.map(serializePiece),
+      total,
+      safePage,
+      safeLimit,
+    );
   }
 
   async findHistory(sheetId: number) {

@@ -1,13 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
-  IsDate,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsPositive,
   IsString,
 } from 'class-validator';
+import { IsJalaliDateString } from '../../common/validators/is-jalali-date-string.validator';
 
 export class CreateSheetDto {
   @ApiProperty({
@@ -28,9 +28,9 @@ export class CreateSheetDto {
   thickness: number;
 
   @ApiProperty({
-    example: 100,
+    example: 1000,
     description:
-      'Original width in centimeters. Stored permanently and never modified by cutting.',
+      'Original width in millimeters. Stored permanently and never modified by cutting.',
   })
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
@@ -38,9 +38,9 @@ export class CreateSheetDto {
   width: number;
 
   @ApiProperty({
-    example: 200,
+    example: 2000,
     description:
-      'Original height in centimeters. Stored permanently and never modified by cutting.',
+      'Original height (length) in millimeters. Stored permanently and never modified by cutting.',
   })
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
@@ -48,11 +48,12 @@ export class CreateSheetDto {
   height: number;
 
   @ApiPropertyOptional({
-    example: '2025-01-15T00:00:00.000Z',
-    description: 'Warehouse entry date. Defaults to current date/time if omitted.',
+    example: '1405/05/25',
+    description:
+      'Warehouse entry date in Jalali/Persian calendar (YYYY/MM/DD). Defaults to today if omitted.',
   })
   @IsOptional()
-  @Type(() => Date)
-  @IsDate()
-  enteredAt?: Date;
+  @IsString()
+  @IsJalaliDateString()
+  enteredAt?: string;
 }

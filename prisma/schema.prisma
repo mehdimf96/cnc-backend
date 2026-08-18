@@ -55,16 +55,18 @@ model User {
 }
 
 model Sheet {
-  id        Int         @id @default(autoincrement())
-  uuid      String      @unique @default(uuid())
-  type      String
-  thickness Decimal     @db.Decimal(10, 2)
-  width     Decimal     @db.Decimal(10, 2)
-  height    Decimal     @db.Decimal(10, 2)
-  enteredAt DateTime    @map("entered_at")
-  status    SheetStatus @default(ACTIVE)
-  createdAt DateTime    @default(now()) @map("created_at")
-  updatedAt DateTime    @updatedAt @map("updated_at")
+  id              Int         @id @default(autoincrement())
+  uuid            String      @unique @default(uuid())
+  barcode         String?     @unique
+  type            String
+  thickness       Decimal     @db.Decimal(10, 2)
+  width           Decimal     @db.Decimal(10, 2)
+  height          Decimal     @db.Decimal(10, 2)
+  jalaliEntryDate String?     @map("jalali_entry_date")
+  enteredAt       DateTime    @map("entered_at")
+  status          SheetStatus @default(ACTIVE)
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
 
   pieces      SheetPiece[]
   withdrawals Withdrawal[]
@@ -105,6 +107,8 @@ model Withdrawal {
   actualWidth     Decimal  @map("actual_width") @db.Decimal(10, 2)
   actualHeight    Decimal  @map("actual_height") @db.Decimal(10, 2)
   rotated         Boolean  @default(false)
+  customerName    String   @map("customer_name")
+  orderId         String   @map("order_id")
   userId          Int      @map("user_id")
   createdAt       DateTime @default(now()) @map("created_at")
 
