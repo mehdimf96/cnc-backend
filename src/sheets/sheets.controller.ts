@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -11,6 +12,7 @@ import {
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -179,5 +181,24 @@ Returns all audit log entries related to this sheet (creation, withdrawals, piec
   @ApiUnauthorizedResponse({ type: MessageResponseDto })
   findHistory(@Param('id', ParseIntPipe) id: number) {
     return this.sheetsService.findHistory(id);
+  }
+
+  @Delete(':id')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Delete a sheet and all related inventory records',
+    description: `
+Permanently deletes a sheet, its pieces, withdrawals, and related audit history entries.
+
+**Who can call:** ADMIN only
+    `,
+  })
+  @ApiParam({ name: 'id', type: Number, example: 1 })
+  @ApiOkResponse({ type: MessageResponseDto })
+  @ApiNotFoundResponse({ type: MessageResponseDto })
+  @ApiForbiddenResponse({ type: MessageResponseDto })
+  @ApiUnauthorizedResponse({ type: MessageResponseDto })
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.sheetsService.remove(id);
   }
 }

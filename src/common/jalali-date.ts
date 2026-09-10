@@ -42,6 +42,16 @@ export function jalaliPartsToUtcDate(parts: JalaliDateParts): Date {
   return new Date(Date.UTC(gy, gm - 1, gd, 12, 0, 0));
 }
 
+export function jalaliPartsToUtcDateStart(parts: JalaliDateParts): Date {
+  const { gy, gm, gd } = toGregorian(parts.year, parts.month, parts.day);
+  return new Date(Date.UTC(gy, gm - 1, gd, 0, 0, 0, 0));
+}
+
+export function jalaliPartsToUtcDateEnd(parts: JalaliDateParts): Date {
+  const { gy, gm, gd } = toGregorian(parts.year, parts.month, parts.day);
+  return new Date(Date.UTC(gy, gm - 1, gd, 23, 59, 59, 999));
+}
+
 export function todayJalaliParts(): JalaliDateParts {
   const now = new Date();
   const { jy, jm, jd } = toJalaali(

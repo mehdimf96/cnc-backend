@@ -10,12 +10,12 @@ import { UserRole } from '../../generated/prisma/client';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
-import { PaginationQueryDto } from '../common/pagination.dto';
 import {
   MessageResponseDto,
   PaginatedHistoryResponseDto,
 } from '../common/swagger/api-responses.dto';
 import { paginate, paginatedResponse } from '../common/utils';
+import { HistoryQueryDto } from './dto/history-query.dto';
 import { HistoryService } from './history.service';
 
 @ApiTags('history')
@@ -63,9 +63,17 @@ Returns system-wide audit log entries across all sheets, pieces, users, and with
   })
   @ApiOkResponse({ type: PaginatedHistoryResponseDto })
   @ApiUnauthorizedResponse({ type: MessageResponseDto })
-  async findAll(@Query() query: PaginationQueryDto) {
+  async findAll(@Query() query: HistoryQueryDto) {
     const { page, limit } = paginate(query.page, query.limit);
-    const { data, total } = await this.historyService.findAll(page, limit);
-    return paginatedResponse(data, total, page, limit);
+    const { data, total, summary } = await this.historyService.findAll(
+      page,
+      limit,
+      query.fromDate,
+      query.toDate,
+    );
+    return {
+      ...paginatedResponse(data, total, page, limit),
+      summary,
+    };
   }
 }

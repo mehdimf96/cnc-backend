@@ -179,4 +179,48 @@ export class SheetsService {
     await this.findOne(sheetId);
     return this.historyService.findBySheetId(sheetId);
   }
+
+  async remove(id: number) {
+    await this.findOne(id);
+
+    await this.prisma.$transaction(async (tx) => {
+      const pieces = await tx.sheetPiece.findMany({
+        where: { sheetId: id },
+        select: { id: true },
+      });
+      const pieceIds = pieces.map((piece) => piece.id);
+
+      const withdrawals = await tx.withdrawal.findMany({
+        where: { sheetId: id },
+        select: { id: true },
+      });
+      const withdrawalIds = withdrawals.map((withdrawal) => withdrawal.id);
+
+      await tx.auditLog.deleteMany({
+        where: {
+          OR: [
+            { sheetId: id },
+            ...(pieceIds.length ? [{ pieceId: { in: pieceIds } }] : []),
+            ...(withdrawalIds.length
+              ? [{ withdrawalId: { in: withdrawalIds } }]
+              : []),
+          ],
+        },
+      });
+
+      await tx.withdrawal.deleteMany({ where: { sheetId: id } });
+
+      if (pieceIds.length) {
+        await tx.sheetPiece.updateMany({
+          where: { sheetId: id },
+          data: { parentPieceId: null },
+        });
+        await tx.sheetPiece.deleteMany({ where: { sheetId: id } });
+      }
+
+      await tx.sheet.delete({ where: { id } });
+    });
+
+    return { message: 'Sheet deleted successfully' };
+  }
 }

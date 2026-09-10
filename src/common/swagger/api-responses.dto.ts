@@ -308,6 +308,12 @@ export class AuditLogResponseDto {
 
   @ApiPropertyOptional({ type: AuditUserDto })
   user?: AuditUserDto;
+
+  @ApiPropertyOptional({
+    example: 125.75,
+    description: 'Calculated steel weight in kg for sheet entries and withdrawals',
+  })
+  weightKg?: number | null;
 }
 
 export class PaginatedHistoryResponseDto {
@@ -316,6 +322,19 @@ export class PaginatedHistoryResponseDto {
 
   @ApiProperty({ type: PaginationMetaDto })
   meta: PaginationMetaDto;
+
+  @ApiProperty({
+    example: {
+      enteredWeightKg: 1250.5,
+      usedWeightKg: 420.25,
+      availableWeightKg: 830.25,
+    },
+  })
+  summary: {
+    enteredWeightKg: number;
+    usedWeightKg: number;
+    availableWeightKg: number;
+  };
 }
 
 export class MessageResponseDto {
