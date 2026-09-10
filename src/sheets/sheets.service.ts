@@ -112,20 +112,24 @@ export class SheetsService {
     });
   }
 
-  async findAll(page = 1, limit = 20) {
+  async findAll(page = 1, limit = 20, barcode?: string) {
     const {
       skip,
       take,
       page: safePage,
       limit: safeLimit,
     } = paginate(page, limit);
+    const where = barcode
+      ? { barcode: { contains: barcode, mode: 'insensitive' as const } }
+      : undefined;
     const [sheets, total] = await Promise.all([
       this.prisma.sheet.findMany({
+        where,
         skip,
         take,
         orderBy: { createdAt: 'desc' },
       }),
-      this.prisma.sheet.count(),
+      this.prisma.sheet.count({ where }),
     ]);
 
     return paginatedResponse(

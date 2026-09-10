@@ -46,28 +46,32 @@ export class PiecesController {
 
   @Get('search')
   @ApiOperation({
-    summary: 'Search available pieces by required dimensions',
+    summary: 'Search available pieces by dimensions',
     description: `
-Finds AVAILABLE pieces that can fit a requested cut size.
+Finds AVAILABLE pieces from sheets that still have inventory.
 
 **Who can call:** ADMIN and EMPLOYEE
 
 **Query parameters:**
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| \`thickness\` | number | yes | Sheet thickness in mm |
-| \`width\` | number | yes | Required cut width in mm |
-| \`height\` | number | yes | Required cut height in mm |
+| \`thickness\` | number | * | Sheet thickness in mm |
+| \`width\` | number | * | Required cut width in mm |
+| \`height\` | number | * | Required cut height in mm |
 | \`allowRotation\` | boolean | no | If true, also match rotated pieces (default: false) |
-| \`sheetType\` | string | no | Filter by sheet type (e.g. STAINLESS) |
+| \`sheetType\` | string | no | Filter by sheet type (ST37, ST52, CK45) |
 | \`page\` | number | no | Page number (default: 1) |
 | \`limit\` | number | no | Items per page (default: 20) |
 
-**Matching logic:**
-- Without rotation: \`piece.width >= width AND piece.height >= height\`
-- With rotation: also matches if \`piece.width >= height AND piece.height >= width\`
+\\* At least one of \`thickness\`, \`width\`, or \`height\` is required.
 
-**Response:** Paginated list of matching AVAILABLE pieces with their parent sheet info
+**Matching logic:**
+- Both width and height: piece must fit the requested cut size
+- Width only: piece width (or height if rotation allowed) must be >= width
+- Height only: piece height (or width if rotation allowed) must be >= height
+- Thickness only: all available pieces from matching sheets
+
+Fully consumed sheets (no remaining inventory) are excluded.
     `,
   })
   @ApiOkResponse({ type: PaginatedPiecesResponseDto })

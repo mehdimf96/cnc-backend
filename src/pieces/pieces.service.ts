@@ -50,27 +50,25 @@ export class PiecesService {
   }
 
   async search(query: SearchPiecesQueryDto) {
-    const { page, limit, skip, take } = paginate(query.page, query.limit);
-    const reqW = query.width;
-    const reqH = query.height;
+    const hasThickness = query.thickness != null;
+    const hasWidth = query.width != null;
+    const hasHeight = query.height != null;
 
-    const dimensionFilter: Prisma.SheetPieceWhereInput = query.allowRotation
-      ? {
-          OR: [
-            { width: { gte: reqW }, height: { gte: reqH } },
-            { width: { gte: reqH }, height: { gte: reqW } },
-          ],
-        }
-      : {
-          width: { gte: reqW },
-          height: { gte: reqH },
-        };
+    if (!hasThickness && !hasWidth && !hasHeight) {
+      throw new BadRequestException(
+        'At least one of thickness, width, or height is required',
+      );
+    }
+
+    const { page, limit, skip, take } = paginate(query.page, query.limit);
+    const dimensionFilter = this.buildDimensionFilter(query);
 
     const where: Prisma.SheetPieceWhereInput = {
       status: PieceStatus.AVAILABLE,
       ...dimensionFilter,
       sheet: {
-        thickness: query.thickness,
+        pieces: { some: { status: PieceStatus.AVAILABLE } },
+        ...(hasThickness ? { thickness: query.thickness } : {}),
         ...(query.sheetType ? { type: query.sheetType } : {}),
       },
     };
@@ -104,6 +102,52 @@ export class PiecesService {
     }));
 
     return paginatedResponse(data, total, page, limit);
+  }
+
+  private buildDimensionFilter(
+    query: SearchPiecesQueryDto,
+  ): Prisma.SheetPieceWhereInput {
+    const hasWidth = query.width != null;
+    const hasHeight = query.height != null;
+
+    if (!hasWidth && !hasHeight) {
+      return {};
+    }
+
+    if (hasWidth && hasHeight) {
+      const reqW = query.width!;
+      const reqH = query.height!;
+
+      return query.allowRotation
+        ? {
+            OR: [
+              { width: { gte: reqW }, height: { gte: reqH } },
+              { width: { gte: reqH }, height: { gte: reqW } },
+            ],
+          }
+        : {
+            width: { gte: reqW },
+            height: { gte: reqH },
+          };
+    }
+
+    if (hasWidth) {
+      const reqW = query.width!;
+
+      return query.allowRotation
+        ? {
+            OR: [{ width: { gte: reqW } }, { height: { gte: reqW } }],
+          }
+        : { width: { gte: reqW } };
+    }
+
+    const reqH = query.height!;
+
+    return query.allowRotation
+      ? {
+          OR: [{ height: { gte: reqH } }, { width: { gte: reqH } }],
+        }
+      : { height: { gte: reqH } };
   }
 
   async withdraw(pieceId: number, dto: WithdrawPieceDto, userId: number) {

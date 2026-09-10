@@ -55,8 +55,9 @@ export class UsersService {
     return user;
   }
 
-  async findAll() {
+  async findAll(status?: UserStatus) {
     return this.prisma.user.findMany({
+      where: status ? { status } : undefined,
       select: USER_SELECT,
       orderBy: { createdAt: 'desc' },
     });

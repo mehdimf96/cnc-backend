@@ -1,21 +1,24 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsIn,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsPositive,
   IsString,
 } from 'class-validator';
+import { STEEL_TYPES } from '../../common/steel-types';
 import { IsJalaliDateString } from '../../common/validators/is-jalali-date-string.validator';
 
 export class CreateSheetDto {
   @ApiProperty({
-    example: 'STAINLESS',
-    description: 'Steel type label (e.g. STAINLESS, GALVANIZED)',
+    example: 'ST37',
+    description: 'Steel type — must be one of ST37, ST52, CK45',
   })
   @IsString()
   @IsNotEmpty()
+  @IsIn(STEEL_TYPES)
   type: string;
 
   @ApiProperty({

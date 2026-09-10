@@ -1,42 +1,51 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
+  IsIn,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsPositive,
   IsString,
 } from 'class-validator';
+import { STEEL_TYPES } from '../../common/steel-types';
+import { toOptionalNumber } from '../../common/validators/to-optional-number.transform';
 
 export class SearchPiecesQueryDto {
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 2,
     description:
-      'Required sheet thickness in mm — only pieces from matching sheets are returned',
+      'Sheet thickness in mm — at least one of thickness, width, or height is required',
   })
+  @IsOptional()
+  @Transform(toOptionalNumber)
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @IsPositive()
-  thickness: number;
+  thickness?: number;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 500,
     description: 'Required cut width in mm — piece must be at least this wide',
   })
+  @IsOptional()
+  @Transform(toOptionalNumber)
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @IsPositive()
-  width: number;
+  width?: number;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
     example: 500,
     description: 'Required cut height in mm — piece must be at least this tall',
   })
+  @IsOptional()
+  @Transform(toOptionalNumber)
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @IsPositive()
-  height: number;
+  height?: number;
 
   @ApiPropertyOptional({
     example: false,
@@ -50,13 +59,13 @@ export class SearchPiecesQueryDto {
   allowRotation?: boolean = false;
 
   @ApiPropertyOptional({
-    example: 'STAINLESS',
-    description:
-      'Optional filter — only search pieces from sheets of this type',
+    example: 'ST37',
+    description: 'Optional filter — only search pieces from sheets of this type',
   })
   @IsOptional()
   @IsString()
   @IsNotEmpty()
+  @IsIn(STEEL_TYPES)
   sheetType?: string;
 
   @ApiPropertyOptional({ example: 1, default: 1 })

@@ -24,6 +24,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { PaginationQueryDto } from '../common/pagination.dto';
+import { ListSheetsQueryDto } from './dto/list-sheets-query.dto';
 import {
   AuditLogResponseDto,
   CreateSheetResponseDto,
@@ -54,7 +55,7 @@ Registers an original steel sheet as it entered the warehouse.
 **Request body:**
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| \`type\` | string | yes | Steel type label (e.g. STAINLESS, GALVANIZED) |
+| \`type\` | string | yes | Steel type — must be ST37, ST52, or CK45 |
 | \`thickness\` | number | yes | Thickness in mm (> 0) |
 | \`width\` | number | yes | Original width in mm (> 0) — **never changes** after creation |
 | \`height\` | number | yes | Original height (length) in mm (> 0) — **never changes** after creation |
@@ -92,6 +93,7 @@ Returns all registered sheets, newest first.
 |-------|------|---------|-------------|
 | \`page\` | number | 1 | Page number |
 | \`limit\` | number | 20 | Items per page (max 100) |
+| \`barcode\` | string | — | Partial barcode match (e.g. \`140505\`) |
 
 **Response:**
 \`\`\`json
@@ -104,8 +106,8 @@ Returns all registered sheets, newest first.
   })
   @ApiOkResponse({ type: PaginatedSheetsResponseDto })
   @ApiUnauthorizedResponse({ type: MessageResponseDto })
-  findAll(@Query() query: PaginationQueryDto) {
-    return this.sheetsService.findAll(query.page, query.limit);
+  findAll(@Query() query: ListSheetsQueryDto) {
+    return this.sheetsService.findAll(query.page, query.limit, query.barcode);
   }
 
   @Get(':id')

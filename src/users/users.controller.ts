@@ -6,6 +6,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -20,7 +21,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { UserRole } from '../../generated/prisma/client';
+import { UserRole, UserStatus } from '../../generated/prisma/client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -78,11 +79,13 @@ Creates a new ADMIN or EMPLOYEE account.
 
   @Get()
   @ApiOperation({
-    summary: 'List all users',
+    summary: 'List users',
     description: `
-Returns every user in the system.
+Returns users in the system, optionally filtered by status.
 
 **Who can call:** ADMIN only
+
+**Query parameter:** \`status\` — optional \`ACTIVE\` or \`INACTIVE\` filter
 
 **Response:** Array of user objects (no passwords)
     `,
@@ -90,8 +93,8 @@ Returns every user in the system.
   @ApiOkResponse({ type: [UserResponseDto] })
   @ApiForbiddenResponse({ type: MessageResponseDto })
   @ApiUnauthorizedResponse({ type: MessageResponseDto })
-  findAll() {
-    return this.usersService.findAll();
+  findAll(@Query('status') status?: UserStatus) {
+    return this.usersService.findAll(status);
   }
 
   @Get(':id')

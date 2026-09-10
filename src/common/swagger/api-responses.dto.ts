@@ -66,7 +66,7 @@ export class SheetResponseDto {
   })
   barcode?: string | null;
 
-  @ApiProperty({ example: 'STAINLESS' })
+  @ApiProperty({ example: 'ST37' })
   type: string;
 
   @ApiProperty({ example: 2, description: 'Thickness in mm' })
@@ -124,7 +124,7 @@ export class SheetSummaryDto {
   @ApiProperty({ example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' })
   uuid: string;
 
-  @ApiProperty({ example: 'STAINLESS' })
+  @ApiProperty({ example: 'ST37' })
   type: string;
 
   @ApiProperty({ example: 2 })

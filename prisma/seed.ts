@@ -15,9 +15,9 @@ const adapter = new PrismaPg({
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  const adminUsername = process.env.SEED_ADMIN_USERNAME ?? 'alimohamadi';
+  const adminUsername = process.env.SEED_ADMIN_USERNAME ?? 'Ahmad';
   const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? 'AhmadAlimohamadi123';
-  const adminName = process.env.SEED_ADMIN_NAME ?? 'Ali Mohamadi';
+  const adminName = process.env.SEED_ADMIN_NAME ?? 'Ahmad';
   const employeePassword = process.env.SEED_EMPLOYEE_PASSWORD ?? 'Employee123!';
 
   await prisma.auditLog.deleteMany();
@@ -56,7 +56,7 @@ async function main() {
   const sheetA = await prisma.$transaction(async (tx) => {
     const sheet = await tx.sheet.create({
       data: {
-        type: 'STAINLESS',
+        type: 'ST37',
         thickness: 2,
         width: 1000,
         height: 2000,
@@ -100,7 +100,7 @@ async function main() {
   const sheetB = await prisma.$transaction(async (tx) => {
     const sheet = await tx.sheet.create({
       data: {
-        type: 'GALVANIZED',
+        type: 'ST52',
         thickness: 1.5,
         width: 800,
         height: 1200,

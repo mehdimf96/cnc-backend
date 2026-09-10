@@ -193,7 +193,7 @@ describe('Steel Inventory (e2e)', () => {
         .post('/sheets')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
-          type: 'STAINLESS',
+          type: 'ST37',
           thickness: 2,
           width: 1000,
           height: 2000,
@@ -221,7 +221,7 @@ describe('Steel Inventory (e2e)', () => {
         .post('/sheets')
         .set('Authorization', `Bearer ${employeeToken}`)
         .send({
-          type: 'GALVANIZED',
+          type: 'ST52',
           thickness: 1.5,
           width: 800,
           height: 1200,
@@ -239,7 +239,7 @@ describe('Steel Inventory (e2e)', () => {
         .post('/sheets')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
-          type: 'STAINLESS',
+          type: 'ST37',
           thickness: 2,
           width: 1000,
           height: 2000,
@@ -248,11 +248,24 @@ describe('Steel Inventory (e2e)', () => {
         })
         .expect(400);
     });
+
+    it('rejects invalid steel type', async () => {
+      await request(app.getHttpServer())
+        .post('/sheets')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          type: 'STAINLESS',
+          thickness: 2,
+          width: 1000,
+          height: 2000,
+        })
+        .expect(400);
+    });
   });
 
   describe('Sheet barcode generation', () => {
     const sheetPayload = {
-      type: 'STAINLESS',
+      type: 'ST37',
       thickness: 2,
       width: 1000,
       height: 2000,
@@ -326,7 +339,7 @@ describe('Steel Inventory (e2e)', () => {
       await expect(
         prisma.sheet.create({
           data: {
-            type: 'STAINLESS',
+            type: 'ST37',
             thickness: 2,
             width: 1000,
             height: 2000,
@@ -348,7 +361,7 @@ describe('Steel Inventory (e2e)', () => {
         .post('/sheets')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
-          type: 'STAINLESS',
+          type: 'ST37',
           thickness: 2,
           width: 1000,
           height: 2000,
@@ -436,7 +449,7 @@ describe('Steel Inventory (e2e)', () => {
         .post('/sheets')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
-          type: 'STAINLESS',
+          type: 'ST37',
           thickness: 2,
           width: 300,
           height: 200,
@@ -480,7 +493,7 @@ describe('Steel Inventory (e2e)', () => {
           width: 500,
           height: 500,
           allowRotation: false,
-          sheetType: 'STAINLESS',
+          sheetType: 'ST37',
         })
         .set('Authorization', `Bearer ${employeeToken}`)
         .expect(200);
@@ -492,6 +505,56 @@ describe('Steel Inventory (e2e)', () => {
         ),
       ).toBe(true);
     });
+
+    it('search accepts a single dimension', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/pieces/search')
+        .query({ thickness: 2 })
+        .set('Authorization', `Bearer ${employeeToken}`)
+        .expect(200);
+
+      expect(res.body.data.length).toBeGreaterThan(0);
+      expect(
+        res.body.data.every(
+          (p: { sheet: { thickness: number } }) => p.sheet.thickness === 2,
+        ),
+      ).toBe(true);
+    });
+
+    it('search rejects empty criteria', async () => {
+      await request(app.getHttpServer())
+        .get('/pieces/search')
+        .query({})
+        .set('Authorization', `Bearer ${employeeToken}`)
+        .expect(400);
+    });
+
+    it('search excludes fully consumed sheets', async () => {
+      const consumedSheet = await request(app.getHttpServer())
+        .post('/sheets')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          type: 'CK45',
+          thickness: 4,
+          width: 400,
+          height: 600,
+        })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post(`/pieces/${consumedSheet.body.initialPieceId}/withdraw`)
+        .set('Authorization', `Bearer ${employeeToken}`)
+        .send(withdrawPayload({ width: 400, height: 600 }))
+        .expect(201);
+
+      const res = await request(app.getHttpServer())
+        .get('/pieces/search')
+        .query({ thickness: 4, sheetType: 'CK45' })
+        .set('Authorization', `Bearer ${employeeToken}`)
+        .expect(200);
+
+      expect(res.body.data).toEqual([]);
+    });
   });
 
   describe('Transaction rollback', () => {
@@ -500,7 +563,7 @@ describe('Steel Inventory (e2e)', () => {
         .post('/sheets')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
-          type: 'STAINLESS',
+          type: 'ST37',
           thickness: 2,
           width: 1000,
           height: 2000,
@@ -530,7 +593,7 @@ describe('Steel Inventory (e2e)', () => {
         .post('/sheets')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
-          type: 'STAINLESS',
+          type: 'ST37',
           thickness: 2,
           width: 1000,
           height: 2000,
@@ -568,7 +631,7 @@ describe('Steel Inventory (e2e)', () => {
         .post('/sheets')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
-          type: 'STAINLESS',
+          type: 'ST37',
           thickness: 2,
           width: 1000,
           height: 2000,
