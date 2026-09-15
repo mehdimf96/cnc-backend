@@ -15,10 +15,17 @@ const adapter = new PrismaPg({
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  const adminUsername = process.env.SEED_ADMIN_USERNAME ?? 'Ahmad';
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? 'AhmadAlimohamadi123';
-  const adminName = process.env.SEED_ADMIN_NAME ?? 'Ahmad';
-  const employeePassword = process.env.SEED_EMPLOYEE_PASSWORD ?? 'Employee123!';
+  const adminUsername = process.env.SEED_ADMIN_USERNAME;
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  const employeePassword = process.env.SEED_EMPLOYEE_PASSWORD;
+
+  if (!adminUsername || !adminPassword || !employeePassword) {
+    throw new Error(
+      'SEED_ADMIN_USERNAME, SEED_ADMIN_PASSWORD, and SEED_EMPLOYEE_PASSWORD must be set to run the development seed.',
+    );
+  }
+
+  const adminName = process.env.SEED_ADMIN_NAME ?? adminUsername;
 
   await prisma.auditLog.deleteMany();
   await prisma.withdrawal.deleteMany();
