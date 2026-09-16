@@ -123,8 +123,8 @@ Every physical remaining fragment. This is what operators search and cut from.
 ```
 Sheet A (1000×2000) — dimensions never change
 └── Piece #1 (1000×2000) → USED after cut
-    ├── Piece #2 (500×2000) AVAILABLE
-    └── Piece #3 (500×1500) AVAILABLE
+    ├── Piece #2 (1000×1500) AVAILABLE
+    └── Piece #3 (500×500) AVAILABLE
 ```
 
 All child pieces keep `sheetId = Sheet A`.
@@ -287,8 +287,8 @@ Authorization: Bearer <token>
     "createdAt": "..."
   },
   "remainingPieces": [
-    { "id": 6, "uuid": "...", "width": 500, "height": 2000, "status": "AVAILABLE", "..." : "..." },
-    { "id": 7, "uuid": "...", "width": 500, "height": 1500, "status": "AVAILABLE", "..." : "..." }
+    { "id": 6, "uuid": "...", "width": 1000, "height": 1500, "status": "AVAILABLE", "..." : "..." },
+    { "id": 7, "uuid": "...", "width": 500, "height": 500, "status": "AVAILABLE", "..." : "..." }
   ]
 }
 ```
@@ -355,11 +355,14 @@ PATCH  /users/:id/status             — activate/deactivate
 
 ## Cutting geometry (current backend behavior)
 
-**Corner cut from top-left.**
+**Corner cut from top-left**, released with the guillotine orientation that leaves the largest single rectangle.
 
 Example: piece `100×200`, withdraw `50×50`:
 - Source piece → `USED`
-- Remaining: `50×200` + `50×150`
+- Remaining: `100×150` + `50×50`
+
+Example: piece `1000×6000`, withdraw `500×500`:
+- Remaining: `1000×5500` + `500×500`
 
 **Rotation:** If `allowRotation: true`, a `20×30` request can fit a `30×20` piece. Response records `rotated: true`.
 

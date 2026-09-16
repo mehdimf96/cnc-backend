@@ -371,7 +371,7 @@ describe('Steel Inventory (e2e)', () => {
       pieceId = sheetRes.body.initialPieceId;
     });
 
-    it('1000x2000 withdraw 500x500 creates 500x2000 and 500x1500', async () => {
+    it('1000x2000 withdraw 500x500 creates 1000x1500 and 500x500', async () => {
       const res = await request(app.getHttpServer())
         .post(`/pieces/${pieceId}/withdraw`)
         .set('Authorization', `Bearer ${employeeToken}`)
@@ -387,8 +387,8 @@ describe('Steel Inventory (e2e)', () => {
 
       expect(dims).toEqual(
         expect.arrayContaining([
-          { width: 500, height: 2000 },
-          { width: 500, height: 1500 },
+          { width: 1000, height: 1500 },
+          { width: 500, height: 500 },
         ]),
       );
 
@@ -397,7 +397,7 @@ describe('Steel Inventory (e2e)', () => {
       expect(Number(sheet?.height)).toBe(2000);
     });
 
-    it('500x1500 withdraw 200x300 creates 300x1500 and 200x1200', async () => {
+    it('1000x1500 withdraw 200x300 creates 1000x1200 and 800x300', async () => {
       const first = await request(app.getHttpServer())
         .post(`/pieces/${pieceId}/withdraw`)
         .set('Authorization', `Bearer ${employeeToken}`)
@@ -405,7 +405,7 @@ describe('Steel Inventory (e2e)', () => {
 
       const pieceC = first.body.remainingPieces.find(
         (p: { width: number; height: number }) =>
-          p.width === 500 && p.height === 1500,
+          p.width === 1000 && p.height === 1500,
       );
 
       const res = await request(app.getHttpServer())

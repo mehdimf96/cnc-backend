@@ -6,8 +6,7 @@ export function calculateSteelWeightKg(
   widthMm: number,
   heightMm: number,
 ): number {
-  const volumeM3 =
-    (thicknessMm / 1000) * (widthMm / 1000) * (heightMm / 1000);
+  const volumeM3 = (thicknessMm / 1000) * (widthMm / 1000) * (heightMm / 1000);
   return roundWeightKg(volumeM3 * STEEL_DENSITY_KG_PER_M3);
 }
 

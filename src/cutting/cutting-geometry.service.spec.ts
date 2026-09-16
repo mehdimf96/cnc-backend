@@ -8,7 +8,7 @@ describe('CuttingGeometryService', () => {
   });
 
   describe('calculateRemainingPieces', () => {
-    it('100x200 cut 50x50 produces 50x200 and 50x150', () => {
+    it('100x200 cut 50x50 produces 100x150 and 50x50', () => {
       const remaining = service.calculateRemainingPieces(
         { width: 100, height: 200 },
         { width: 50, height: 50 },
@@ -16,14 +16,14 @@ describe('CuttingGeometryService', () => {
 
       expect(remaining).toEqual(
         expect.arrayContaining([
-          { width: 50, height: 200 },
-          { width: 50, height: 150 },
+          { width: 100, height: 150 },
+          { width: 50, height: 50 },
         ]),
       );
       expect(remaining).toHaveLength(2);
     });
 
-    it('50x150 cut 20x30 produces 30x150 and 20x120', () => {
+    it('50x150 cut 20x30 produces 50x120 and 30x30', () => {
       const remaining = service.calculateRemainingPieces(
         { width: 50, height: 150 },
         { width: 20, height: 30 },
@@ -31,11 +31,74 @@ describe('CuttingGeometryService', () => {
 
       expect(remaining).toEqual(
         expect.arrayContaining([
-          { width: 30, height: 150 },
-          { width: 20, height: 120 },
+          { width: 50, height: 120 },
+          { width: 30, height: 30 },
         ]),
       );
       expect(remaining).toHaveLength(2);
+    });
+
+    it('200x100 cut 50x50 keeps the widest leftover by splitting along the width', () => {
+      const remaining = service.calculateRemainingPieces(
+        { width: 200, height: 100 },
+        { width: 50, height: 50 },
+      );
+
+      expect(remaining).toEqual(
+        expect.arrayContaining([
+          { width: 150, height: 100 },
+          { width: 50, height: 50 },
+        ]),
+      );
+      expect(remaining).toHaveLength(2);
+    });
+
+    it('1000x6000 cut 500x500 leaves a 1000x5500 piece', () => {
+      const remaining = service.calculateRemainingPieces(
+        { width: 1000, height: 6000 },
+        { width: 500, height: 500 },
+      );
+
+      expect(remaining).toEqual(
+        expect.arrayContaining([
+          { width: 1000, height: 5500 },
+          { width: 500, height: 500 },
+        ]),
+      );
+      expect(remaining).toHaveLength(2);
+    });
+
+    it('avoids thin slivers when both splits leave the same largest piece', () => {
+      const remaining = service.calculateRemainingPieces(
+        { width: 1000, height: 1500 },
+        { width: 200, height: 300 },
+      );
+
+      expect(remaining).toEqual(
+        expect.arrayContaining([
+          { width: 1000, height: 1200 },
+          { width: 800, height: 300 },
+        ]),
+      );
+      expect(remaining).toHaveLength(2);
+    });
+
+    it('keeps a single strip when the cut spans the full width', () => {
+      const remaining = service.calculateRemainingPieces(
+        { width: 100, height: 200 },
+        { width: 100, height: 50 },
+      );
+
+      expect(remaining).toEqual([{ width: 100, height: 150 }]);
+    });
+
+    it('keeps a single strip when the cut spans the full height', () => {
+      const remaining = service.calculateRemainingPieces(
+        { width: 100, height: 200 },
+        { width: 40, height: 200 },
+      );
+
+      expect(remaining).toEqual([{ width: 60, height: 200 }]);
     });
 
     it('returns empty array when cut equals piece size', () => {

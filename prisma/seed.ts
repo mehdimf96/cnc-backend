@@ -129,7 +129,7 @@ async function main() {
     return { sheet, piece };
   });
 
-  // Sample withdrawal on sheet A: 1000x2000 -> withdraw 500x500 -> 500x2000 + 500x1500
+  // Sample withdrawal on sheet A: 1000x2000 -> withdraw 500x500 -> 1000x1500 + 500x500
   const withdrawalResult = await prisma.$transaction(async (tx) => {
     await tx.sheetPiece.update({
       where: { id: sheetA.piece.id },
@@ -140,8 +140,8 @@ async function main() {
       data: {
         sheetId: sheetA.sheet.id,
         parentPieceId: sheetA.piece.id,
-        width: 500,
-        height: 2000,
+        width: 1000,
+        height: 1500,
         status: PieceStatus.AVAILABLE,
       },
     });
@@ -151,7 +151,7 @@ async function main() {
         sheetId: sheetA.sheet.id,
         parentPieceId: sheetA.piece.id,
         width: 500,
-        height: 1500,
+        height: 500,
         status: PieceStatus.AVAILABLE,
       },
     });
@@ -193,14 +193,14 @@ async function main() {
           userId: employees[0].id,
           sheetId: sheetA.sheet.id,
           pieceId: pieceB.id,
-          metadata: { parentPieceId: sheetA.piece.id, width: 500, height: 2000 },
+          metadata: { parentPieceId: sheetA.piece.id, width: 1000, height: 1500 },
         },
         {
           action: AuditAction.PIECE_CREATED,
           userId: employees[0].id,
           sheetId: sheetA.sheet.id,
           pieceId: pieceC.id,
-          metadata: { parentPieceId: sheetA.piece.id, width: 500, height: 1500 },
+          metadata: { parentPieceId: sheetA.piece.id, width: 500, height: 500 },
         },
       ],
     });

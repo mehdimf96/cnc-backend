@@ -60,7 +60,8 @@ export class SearchPiecesQueryDto {
 
   @ApiPropertyOptional({
     example: 'ST37',
-    description: 'Optional filter — only search pieces from sheets of this type',
+    description:
+      'Optional filter — only search pieces from sheets of this type',
   })
   @IsOptional()
   @IsString()

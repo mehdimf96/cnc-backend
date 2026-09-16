@@ -80,7 +80,8 @@ export class SheetResponseDto {
 
   @ApiProperty({
     example: 2000,
-    description: 'Original height (length) in mm — never changes after creation',
+    description:
+      'Original height (length) in mm — never changes after creation',
   })
   height: number;
 
@@ -311,7 +312,8 @@ export class AuditLogResponseDto {
 
   @ApiPropertyOptional({
     example: 125.75,
-    description: 'Calculated steel weight in kg for sheet entries and withdrawals',
+    description:
+      'Calculated steel weight in kg for sheet entries and withdrawals',
   })
   weightKg?: number | null;
 }

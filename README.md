@@ -44,20 +44,23 @@ Pieces form a **tree** linked to the original sheet:
 Sheet A (100×200)
 └── Piece A (100×200) [AVAILABLE]
     ├── withdraw 50×50
-    ├── Piece B (50×200) [AVAILABLE]  parentPieceId = A
-    └── Piece C (50×150) [AVAILABLE]  parentPieceId = A
+    ├── Piece B (100×150) [AVAILABLE]  parentPieceId = A
+    └── Piece C (50×50) [AVAILABLE]    parentPieceId = A
 ```
 
 All pieces always retain `sheetId = Sheet A`, regardless of depth.
 
 ### Cutting Logic (corner cut)
 
-From top-left corner, removing `actualWidth × actualHeight` produces up to two remaining rectangles:
+From top-left corner, removing `actualWidth × actualHeight` produces up to two remaining rectangles. Two guillotine orientations are possible and both keep the same total area:
 
-1. Horizontal strip: `(pieceWidth - cutWidth) × pieceHeight`
-2. Vertical strip: `cutWidth × (pieceHeight - cutHeight)`
+1. Split along the width: `(pieceWidth - cutWidth) × pieceHeight` + `cutWidth × (pieceHeight - cutHeight)`
+2. Split along the height: `pieceWidth × (pieceHeight - cutHeight)` + `(pieceWidth - cutWidth) × cutHeight`
 
-Example: 100×200, withdraw 50×50 → **50×200** + **50×150**
+The orientation that leaves the largest single rectangle wins, so the biggest offcut stays usable for future withdrawals. When both leave the same largest rectangle, the one with the wider narrow piece wins to avoid thin slivers.
+
+Example: 100×200, withdraw 50×50 → **100×150** + **50×50**
+Example: 1000×6000, withdraw 500×500 → **1000×5500** + **500×500**
 
 ### Rotation
 

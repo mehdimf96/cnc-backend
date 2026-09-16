@@ -136,7 +136,9 @@ Cuts a requested size from an AVAILABLE piece using corner-cut geometry.
 6. Creates a Withdrawal record
 7. Writes audit log entries
 
-**Example:** 100×200 piece, withdraw 50×50 → remaining pieces: **50×200** and **50×150**
+**Example:** 100×200 piece, withdraw 50×50 → remaining pieces: **100×150** and **50×50**
+
+The cut is released with the guillotine orientation that leaves the largest single rectangle, so the biggest offcut stays usable.
 
 **Response:**
 \`\`\`json
